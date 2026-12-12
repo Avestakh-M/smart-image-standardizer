@@ -1,0 +1,14 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    container_name: smart-image-backend
+    ports:
+      - "7860:7860"
+    volumes:
+      - ./data:/data
+    environment:
+      - REDIS_URL=redis://localhost:6379/0
+      - CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+      - USE_ESRGAN=false
+    restart: unless-stopped
