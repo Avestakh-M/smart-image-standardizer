@@ -7,6 +7,7 @@ celery_app = Celery(
     "avestakh",
     broker=REDIS_URL,
     backend=REDIS_URL,
+    include=['app.worker.tasks']  # 👈 این خط به Celery می‌گوید تسک‌ها کجا هستند
 )
 celery_app.conf.update(
     task_serializer="json",
