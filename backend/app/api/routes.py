@@ -39,14 +39,11 @@ def get_status(task_id: str):
 
 @router.get("/result/{task_id}")
 def download_result(task_id: str):
-    # گرفتن نتیجه از Celery
     res = celery_app.AsyncResult(task_id)
     if res.state != "SUCCESS":
         raise HTTPException(404, "نتیجه هنوز آماده نیست یا با خطا مواجه شده است")
     
-    # استخراج مسیر فایل از نتیجه
-    result = res.result
-    output_path = result.get("output_path")
+    output_path = res.result.get("output_path")
     
     if output_path and os.path.exists(output_path):
         return FileResponse(
@@ -58,9 +55,18 @@ def download_result(task_id: str):
 
 @router.get("/original/{task_id}")
 def get_original(task_id: str):
-    matches = glob.glob(os.path.join(settings.UPLOAD_DIR, f"{task_id}.*"))
+    res = celery_app.AsyncResult(task_id)
+    if res.state != "SUCCESS":
+        raise HTTPException(404, "فایل اصلی هنوز آماده نیست یا پردازش انجام نشده است")
+    
+    image_id = res.result.get("image_id")
+    if not image_id:
+        raise HTTPException(404, "شناسه تصویر پیدا نشد")
+        
+    matches = glob.glob(os.path.join(settings.UPLOAD_DIR, f"{image_id}.*"))
     if not matches:
-        raise HTTPException(404, "Original not found")
+        raise HTTPException(404, "فایل اصلی در سرور پیدا نشد")
+        
     return FileResponse(matches[0], media_type="image/*")
 
 @router.get("/review/queue")
